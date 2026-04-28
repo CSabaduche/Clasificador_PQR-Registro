@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clasificador PQR — Viajero Hostels</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --orange:#F04B24;--orange-lt:#FDE8E3;--orange-md:#F9A08A;
+    --gray-dk:#585856;--gray-md:#E8E8E7;--gray-lt:#F7F7F6;
+    --black:#1A1A19;--white:#FFFFFF;
+    --green:#2E7D32;--green-lt:#E8F5E9;
+    --red:#C62828;--red-lt:#FDECEA;
+    --amber:#E65100;--amber-lt:#FFF3E0;
+    --teal:#17375E;--teal-lt:#DCE6F1;
+    --border:#E0E0DF;--radius:8px;--shadow:0 2px 12px rgba(0,0,0,0.07);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'DM Sans',sans-serif;background:var(--gray-lt);color:var(--black);min-height:100vh;}
+  .api-modal{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:300;display:flex;align-items:center;justify-content:center;}
+  .api-box{background:white;border-radius:12px;padding:32px;width:420px;box-shadow:0 8px 32px rgba(0,0,0,.18);}
+  .api-box .logo-row{display:flex;align-items:center;gap:10px;margin-bottom:20px;}
+  .api-box .logo-v{width:36px;height:36px;background:var(--orange);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:white;font-size:16px;}
+  .api-box h3{font-size:16px;font-weight:600;margin-bottom:6px;}
+  .api-box p{font-size:13px;color:var(--gray-dk);margin-bottom:16px;line-height:1.6;}
+  .api-box input{width:100%;border:1.5px solid var(--border);border-radius:var(--radius);padding:10px 13px;font-size:13px;font-family:'DM Mono',monospace;color:var(--black);margin-bottom:12px;}
+  .api-box input:focus{outline:none;border-color:var(--orange);}
+  .api-box .hint{font-size:11px;color:#ADADAB;margin-bottom:16px;line-height:1.5;}
+  .api-btn{width:100%;background:var(--orange);color:white;border:none;border-radius:var(--radius);padding:11px;font-size:14px;font-family:'DM Sans',sans-serif;font-weight:600;cursor:pointer;}
+  .api-btn:hover{background:#D93E1A;}
+  .api-error{font-size:12px;color:var(--red);margin-bottom:10px;display:none;}
+  .counter-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;align-items:center;justify-content:center;}
+  .counter-modal.open{display:flex;}
+  .counter-box{background:white;border-radius:12px;padding:28px;width:340px;box-shadow:0 8px 32px rgba(0,0,0,.15);}
+  .counter-box h3{font-size:15px;font-weight:600;margin-bottom:6px;}
+  .counter-box p{font-size:13px;color:var(--gray-dk);margin-bottom:16px;line-height:1.5;}
+  .counter-input{display:flex;gap:8px;align-items:center;}
+  .counter-input span{font-family:'DM Mono',monospace;font-size:14px;color:var(--gray-dk);}
+  .counter-input input{border:1.5px solid var(--border);border-radius:var(--radius);padding:8px 12px;font-size:14px;font-family:'DM Mono',monospace;width:100px;text-align:center;}
+  .counter-input input:focus{outline:none;border-color:var(--orange);}
+  .counter-actions{display:flex;gap:8px;margin-top:16px;}
+  header{background:var(--orange);padding:0 28px;height:54px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(240,75,36,.3);}
+  .logo{display:flex;align-items:center;gap:12px;}
+  .logo-v{width:30px;height:30px;background:white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--orange);font-size:15px;}
+  .logo-text{color:white;font-weight:600;font-size:15px;}
+  .logo-sub{color:rgba(255,255,255,.65);font-size:11px;}
+  .header-right{display:flex;align-items:center;gap:8px;}
+  .ticket-pill{background:rgba(255,255,255,.18);color:white;font-size:12px;padding:4px 12px;border-radius:20px;font-weight:600;font-family:'DM Mono',monospace;cursor:pointer;}
+  .ticket-pill:hover{background:rgba(255,255,255,.28);}
+  .nav-btn{background:rgba(255,255,255,.15);color:white;border:none;border-radius:6px;padding:6px 12px;font-size:12px;font-family:'DM Sans',sans-serif;cursor:pointer;font-weight:500;}
+  .nav-btn:hover{background:rgba(255,255,255,.25);}
+  .nav-btn.active{background:white;color:var(--orange);}
+  .key-btn{background:rgba(255,255,255,.1);color:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:5px 10px;font-size:11px;font-family:'DM Sans',sans-serif;cursor:pointer;}
+  .key-btn:hover{background:rgba(255,255,255,.2);}
+  .container{max-width:980px;margin:0 auto;padding:24px 20px 60px;}
+  .view{display:none;}
+  .view.active{display:block;}
+  .input-card{background:white;border:1px solid var(--border);border-radius:var(--radius);padding:22px;margin-bottom:18px;box-shadow:var(--shadow);}
+  .input-label{font-size:10px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--gray-dk);margin-bottom:8px;display:block;}
+  textarea{width:100%;border:1.5px solid var(--border);border-radius:var(--radius);padding:13px;font-size:14px;font-family:'DM Sans',sans-serif;color:var(--black);background:var(--gray-lt);resize:vertical;line-height:1.65;transition:border-color .15s;min-height:130px;}
+  textarea:focus{outline:none;border-color:var(--orange);background:white;}
+  textarea::placeholder{color:#BCBCBA;}
+  .actions{display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap;}
+  .btn-primary{background:var(--orange);color:white;border:none;border-radius:var(--radius);padding:10px 20px;font-size:14px;font-family:'DM Sans',sans-serif;font-weight:600;cursor:pointer;transition:all .15s;}
+  .btn-primary:hover{background:#D93E1A;transform:translateY(-1px);}
+  .btn-primary:disabled{opacity:.45;cursor:not-allowed;transform:none;}
+  .btn-next{background:var(--green);color:white;border:none;border-radius:var(--radius);padding:10px 18px;font-size:13px;font-family:'DM Sans',sans-serif;font-weight:600;cursor:pointer;}
+  .btn-next:hover{background:#1B5E20;}
+  .btn-undo{background:var(--red-lt);color:var(--red);border:1px solid #FFCDD2;border-radius:var(--radius);padding:10px 16px;font-size:13px;font-family:'DM Sans',sans-serif;font-weight:600;cursor:pointer;}
+  .btn-undo:hover{background:#FFCDD2;}
+  .btn-sec{background:white;color:var(--gray-dk);border:1.5px solid var(--border);border-radius:var(--radius);padding:9px 16px;font-size:13px;font-family:'DM Sans',sans-serif;cursor:pointer;}
+  .btn-sec:hover{background:var(--gray-lt);}
+  .btn-sm{background:var(--orange);color:white;border:none;border-radius:6px;padding:8px 16px;font-size:13px;font-family:'DM Sans',sans-serif;font-weight:600;cursor:pointer;}
+  .btn-sm-sec{background:white;color:var(--gray-dk);border:1.5px solid var(--border);border-radius:6px;padding:8px 16px;font-size:13px;font-family:'DM Sans',sans-serif;cursor:pointer;}
+  .status-msg{font-size:13px;color:var(--gray-dk);display:flex;align-items:center;gap:7px;}
+  .spinner{width:13px;height:13px;border:2px solid var(--orange-md);border-top-color:var(--orange);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  #results{display:none;animation:fadeUp .25s ease;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+  .badges-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:16px;}
+  .badge-card{background:white;border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;box-shadow:var(--shadow);}
+  .badge-lbl{font-size:9px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:#BCBCBA;margin-bottom:4px;}
+  .badge-val{font-size:12px;font-weight:600;color:var(--black);}
+  .pill{display:inline-block;font-size:10px;font-weight:700;padding:2px 9px;border-radius:20px;}
+  .p-orange{background:var(--orange-lt);color:var(--orange);}
+  .p-red{background:var(--red-lt);color:var(--red);}
+  .p-amber{background:var(--amber-lt);color:var(--amber);}
+  .p-green{background:var(--green-lt);color:var(--green);}
+  .p-teal{background:var(--teal-lt);color:var(--teal);}
+  .p-gray{background:var(--gray-md);color:var(--gray-dk);}
+  .result-card{background:white;border:1px solid var(--border);border-radius:var(--radius);margin-bottom:12px;box-shadow:var(--shadow);overflow:hidden;}
+  .card-hdr{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+  .card-title{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--gray-dk);}
+  .card-body{padding:16px;}
+  .esc-box{background:var(--orange-lt);border-left:3px solid var(--orange);border-radius:0 var(--radius) var(--radius) 0;padding:13px 15px;font-size:13px;line-height:1.9;color:var(--black);}
+  .esc-box strong{color:var(--orange);}
+  .email-chip{font-family:'DM Mono',monospace;font-size:10px;color:var(--orange);text-decoration:none;background:white;padding:2px 7px;border-radius:4px;border:1px solid var(--orange-md);display:inline-block;margin:2px 0;}
+  .lang-tabs{display:flex;gap:0;margin-bottom:0;border-bottom:1px solid var(--border);}
+  .lang-tab{padding:8px 16px;font-size:11px;font-weight:600;cursor:pointer;color:var(--gray-dk);border-bottom:2px solid transparent;background:none;border-top:none;border-left:none;border-right:none;font-family:'DM Sans',sans-serif;}
+  .lang-tab.active{color:var(--orange);border-bottom-color:var(--orange);}
+  .resp-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;}
+  @media(max-width:660px){.resp-grid{grid-template-columns:1fr;}}
+  .resp-card{background:white;border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;}
+  .resp-hdr{padding:11px 14px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;gap:8px;}
+  .resp-hdr.guest{border-top:3px solid var(--orange);}
+  .resp-hdr.prop{border-top:3px solid var(--teal);}
+  .resp-title{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;}
+  .resp-title.guest{color:var(--orange);}
+  .resp-title.prop{color:var(--teal);}
+  .resp-to{font-size:10px;color:#BCBCBA;margin-top:2px;}
+  .resp-body{padding:14px;font-size:13px;line-height:1.75;color:var(--black);white-space:pre-wrap;max-height:320px;overflow-y:auto;}
+  .excel-wrap{font-family:'DM Mono',monospace;font-size:10px;color:var(--gray-dk);background:var(--gray-lt);border-radius:var(--radius);padding:11px 13px;overflow-x:auto;white-space:nowrap;}
+  .excel-cols{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:7px;}
+  .excel-col{font-size:9px;background:var(--gray-md);color:var(--gray-dk);padding:2px 6px;border-radius:3px;white-space:nowrap;}
+  .excel-col.sic{background:#FDECEA;color:#8B0000;}
+  .sheet-badge{font-size:10px;font-weight:700;padding:2px 9px;border-radius:20px;background:var(--orange-lt);color:var(--orange);}
+  .sheet-badge.p{background:var(--teal-lt);color:var(--teal);}
+  .btn-copy{background:var(--gray-lt);border:1px solid var(--border);border-radius:5px;padding:4px 10px;font-size:10px;font-family:'DM Sans',sans-serif;cursor:pointer;color:var(--gray-dk);font-weight:500;transition:all .15s;white-space:nowrap;flex-shrink:0;}
+  .btn-copy:hover{background:var(--gray-md);}
+  .btn-copy.ok{background:var(--green-lt);color:var(--green);border-color:var(--green);}
+  .next-banner{background:var(--green-lt);border:1px solid #A5D6A7;border-radius:var(--radius);padding:14px 18px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+  .next-banner-text{font-size:13px;color:var(--green);font-weight:500;}
+  .next-banner-text span{font-family:'DM Mono',monospace;font-weight:700;}
+  .next-banner-actions{display:flex;gap:8px;align-items:center;}
+  .search-bar{position:relative;margin-bottom:14px;}
+  .search-bar input{width:100%;border:1.5px solid var(--border);border-radius:var(--radius);padding:10px 14px 10px 36px;font-size:13px;font-family:'DM Sans',sans-serif;color:var(--black);background:white;}
+  .search-bar input:focus{outline:none;border-color:var(--orange);}
+  .search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#BCBCBA;font-size:14px;}
+  .hist-empty{text-align:center;padding:40px;color:#BCBCBA;font-size:13px;}
+  .hist-item{background:white;border:1px solid var(--border);border-radius:var(--radius);padding:13px 16px;margin-bottom:8px;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;cursor:pointer;}
+  .hist-item:hover{border-color:var(--orange);}
+  .hist-tid{font-family:'DM Mono',monospace;font-size:11px;font-weight:600;color:var(--orange);white-space:nowrap;}
+  .hist-main{font-size:13px;font-weight:500;color:var(--black);}
+  .hist-sub{font-size:11px;color:#BCBCBA;margin-top:2px;}
+  .hist-date{font-size:11px;color:#BCBCBA;white-space:nowrap;}
+  .hist-anulado{opacity:.45;text-decoration:line-through;}
+  .hist-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px;}
+  .stat-card{background:white;border:1px solid var(--border);border-radius:var(--radius);padding:14px;text-align:center;box-shadow:var(--shadow);}
+  .stat-n{font-size:24px;font-weight:700;color:var(--orange);}
+  .stat-l{font-size:10px;color:#BCBCBA;text-transform:uppercase;letter-spacing:.08em;margin-top:2px;}
+  .hist-actions{display:flex;justify-content:flex-end;margin-bottom:12px;}
+  .lang-badge{font-size:10px;font-weight:600;padding:2px 8px;border-radius:12px;background:var(--teal-lt);color:var(--teal);margin-left:6px;}
+</style>
+</head>
+<body>
+
+<div class="api-modal" id="api-modal">
+  <div class="api-box">
+    <div class="logo-row">
+      <div class="logo-v">V</div>
+      <div><div style="font-weight:600;font-size:15px;">Viajero Hostels · CXM</div><div style="font-size:12px;color:#ADADAB;">Clasificador de PQRs</div></div>
+    </div>
+    <h3>Configura tu API Key</h3>
+    <p>Para usar el clasificador necesitas tu API key de Anthropic. Se guarda solo en tu navegador y nunca se sube a ningún servidor.</p>
+    <div class="api-error" id="api-error">API key inválida. Verifica e intenta de nuevo.</div>
+    <input type="password" id="api-key-input" placeholder="sk-ant-api03-..." autocomplete="off">
+    <div class="hint">💡 Obtén tu key en <strong>console.anthropic.com</strong> → API Keys → Create Key<br>🔒 Se guarda en tu navegador. Nadie más puede verla.</div>
+    <button class="api-btn" onclick="saveApiKey()">Guardar y continuar →</button>
+  </div>
+</div>
+
+<div class="counter-modal" id="counter-modal">
+  <div class="counter-box">
+    <h3>Ajustar número de ticket</h3>
+    <p>Ingresa el número base. El próximo ticket será ese número + 1.</p>
+    <div class="counter-input"><span>TKT-</span><input type="number" id="counter-input" min="1" placeholder="178"></div>
+    <div class="counter-actions">
+      <button class="btn-sm" onclick="applyCounter()">Aplicar</button>
+      <button class="btn-sm-sec" onclick="closeCounterModal()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="logo">
+    <div class="logo-v">V</div>
+    <div><div class="logo-text">Viajero Hostels · CXM</div><div class="logo-sub">Clasificador de PQRs — v2.0</div></div>
+  </div>
+  <div class="header-right">
+    <div class="ticket-pill" id="counter" onclick="openCounterModal()" title="Clic para ajustar">TKT-0178</div>
+    <button class="nav-btn active" id="tab-btn-clasificar" onclick="showView('clasificar')">Clasificar</button>
+    <button class="nav-btn" id="tab-btn-historial" onclick="showView('historial')">Historial <span id="hist-count-hdr"></span></button>
+    <button class="key-btn" onclick="changeKey()">🔑 API Key</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="view active" id="view-clasificar">
+    <div class="input-card">
+      <label class="input-label">Correo o caso del huésped <span class="lang-badge">🌐 Bilingüe ES/EN</span></label>
+      <textarea id="input" placeholder="Pega aquí el contenido del correo, mensaje o caso recibido...&#10;&#10;Si el correo está en inglés, las respuestas se generarán en ambos idiomas.&#10;&#10;Atajo: Ctrl+Enter para clasificar"></textarea>
+      <div class="actions">
+        <button class="btn-primary" id="btn-clasificar" onclick="classify()">Clasificar →</button>
+        <button class="btn-sec" onclick="clearInput()">Limpiar</button>
+        <div class="status-msg" id="status"></div>
+      </div>
+    </div>
+
+    <!-- Cajón de traducción del correo pegado -->
+    <div id="pre-traduccion-box" style="display:none;background:white;border:1px solid #DCE6F1;border-left:4px solid #1A5276;border-radius:8px;margin-bottom:18px;box-shadow:0 2px 12px rgba(0,0,0,0.07);overflow:hidden;">
+      <div style="padding:12px 16px;border-bottom:1px solid #DCE6F1;display:flex;align-items:center;justify-content:space-between;background:#EBF5FB;">
+        <span style="font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#1A5276;">🌐 Traducción del correo al español — Solo para uso interno del equipo</span>
+        <button class="btn-copy" onclick="cp('pre-traduccion-text',this)">Copiar</button>
+      </div>
+      <div id="pre-traduccion-text" style="padding:14px 16px;font-size:13px;line-height:1.75;color:#1A1A19;white-space:pre-wrap;"></div>
+    </div>
+
+    <div class="next-banner" id="next-banner" style="display:none;">
+      <div class="next-banner-text">✅ <span id="last-tid"></span> registrado. Listo para el siguiente caso.</div>
+      <div class="next-banner-actions">
+        <button class="btn-undo" onclick="undoLast()">↩ Anular último</button>
+        <button class="btn-next" onclick="nextCase()">Nuevo caso →</button>
+      </div>
+    </div>
+
+    <div id="results">
+      <div class="badges-grid" id="badges"></div>
+
+      <div class="result-card">
+        <div class="card-hdr"><span class="card-title">📋 Escalamiento Interno</span></div>
+        <div class="card-body"><div class="esc-box" id="escalamiento"></div></div>
+      </div>
+
+      <!-- Asunto del correo -->
+      <div class="result-card" id="asunto-box">
+        <div class="card-hdr" style="background:#FFF8F0;">
+          <span class="card-title" style="color:var(--orange);">📨 Asunto del Correo</span>
+          <button class="btn-copy" onclick="cp('asunto-text',this)">Copiar asunto</button>
+        </div>
+        <div class="card-body" style="padding:12px 16px;">
+          <div id="asunto-text" style="font-size:14px;font-weight:500;color:var(--black);font-family:'DM Mono',monospace;"></div>
+        </div>
+      </div>
+
+      <div class="resp-grid">
+        <div class="resp-card">
+          <div class="resp-hdr guest">
+            <div>
+              <div class="resp-title guest">✉️ Respuesta al Huésped</div>
+              <div class="resp-to" id="to-guest"></div>
+            </div>
+            <button class="btn-copy" onclick="cp('resp-guest',this)">Copiar</button>
+          </div>
+          <div id="tentative-badge" style="display:none;background:#FFF3E0;border-bottom:1px solid #FFE0B2;padding:8px 14px;">
+            <span style="font-size:11px;font-weight:700;color:#E65100;">⚠️ RESPUESTA TENTATIVA — Revisar y aprobar antes de enviar al huésped. En reclamos siempre validar con el equipo.</span>
+          </div>
+          <div class="lang-tabs" id="guest-lang-tabs">
+            <button class="lang-tab active" onclick="showLang('es')">🇪🇸 Español</button>
+            <button class="lang-tab" id="en-tab" onclick="showLang('en')" style="display:none;">🇺🇸 English</button>
+          </div>
+          <div class="resp-body" id="resp-guest-es"></div>
+          <div class="resp-body" id="resp-guest-en" style="display:none;"></div>
+        </div>
+        <div class="resp-card">
+          <div class="resp-hdr prop">
+            <div><div class="resp-title prop">🏠 Aviso a la Propiedad</div><div class="resp-to" id="to-prop"></div></div>
+            <button class="btn-copy" onclick="cp('resp-prop',this)">Copiar</button>
+          </div>
+          <div class="resp-body" id="resp-prop"></div>
+        </div>
+      </div>
+
+      <div class="result-card">
+        <div class="card-hdr">
+          <span class="card-title">📊 Fila para Excel</span>
+          <div style="display:flex;gap:7px;align-items:center;">
+            <span class="sheet-badge" id="sheet-badge"></span>
+            <button class="btn-copy" onclick="cp('excel-row',this)">Copiar fila</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="excel-cols" id="excel-headers"></div>
+          <div class="excel-wrap" id="excel-row"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="view" id="view-historial">
+    <div class="hist-stats">
+      <div class="stat-card"><div class="stat-n" id="st-total">0</div><div class="stat-l">Total</div></div>
+      <div class="stat-card"><div class="stat-n" id="st-qr" style="color:var(--red)">0</div><div class="stat-l">Q&R</div></div>
+      <div class="stat-card"><div class="stat-n" id="st-p" style="color:var(--teal)">0</div><div class="stat-l">Peticiones</div></div>
+      <div class="stat-card"><div class="stat-n" id="st-tid" style="font-size:16px;color:var(--gray-dk)">—</div><div class="stat-l">Último ticket</div></div>
+    </div>
+    <div class="hist-actions">
+      <button class="btn-sec" onclick="clearHistory()" style="font-size:12px;padding:7px 14px;">🗑 Limpiar historial</button>
+    </div>
+    <div class="search-bar">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="hist-search" placeholder="Buscar por ticket, huésped, propiedad, categoría..." oninput="renderHistory()">
+    </div>
+    <div id="hist-list"></div>
+  </div>
+</div>
+
+<script>
+// ── API Key ───────────────────────────────────────────────────────────────────
+function getApiKey(){ return localStorage.getItem('vh_api_key')||''; }
+function saveApiKey(){
+  const key=document.getElementById('api-key-input').value.trim();
+  if(!key.startsWith('sk-ant-')){document.getElementById('api-error').style.display='block';return;}
+  localStorage.setItem('vh_api_key',key);
+  document.getElementById('api-modal').style.display='none';
+}
+function changeKey(){ document.getElementById('api-key-input').value=''; document.getElementById('api-error').style.display='none'; document.getElementById('api-modal').style.display='flex'; }
+window.addEventListener('load',()=>{
+  if(!getApiKey()) document.getElementById('api-modal').style.display='flex';
+  else document.getElementById('api-modal').style.display='none';
+  updateCounterDisplay(); updateHistCount();
+});
+document.addEventListener('DOMContentLoaded',()=>{ document.getElementById('api-key-input').addEventListener('keydown',e=>{if(e.key==='Enter') saveApiKey();}); });
+
+// ── Counter ───────────────────────────────────────────────────────────────────
+const TICKET_BASE=178;
+if(!localStorage.getItem('vh_num')) localStorage.setItem('vh_num',178);
+function getNum(){ return parseInt(localStorage.getItem('vh_num')||TICKET_BASE); }
+function setNum(n){ localStorage.setItem('vh_num',n); updateCounterDisplay(); }
+function updateCounterDisplay(){ document.getElementById('counter').textContent='TKT-'+String(getNum()+1).padStart(4,'0'); }
+function consumeTID(){ const n=getNum()+1; setNum(n); return 'TKT-'+String(n).padStart(4,'0'); }
+function peekTID(){ return 'TKT-'+String(getNum()+1).padStart(4,'0'); }
+function openCounterModal(){ document.getElementById('counter-input').value=getNum(); document.getElementById('counter-modal').classList.add('open'); }
+function closeCounterModal(){ document.getElementById('counter-modal').classList.remove('open'); }
+function applyCounter(){ const v=parseInt(document.getElementById('counter-input').value); if(isNaN(v)||v<0){alert('Número inválido');return;} setNum(v); closeCounterModal(); }
+
+// ── History ───────────────────────────────────────────────────────────────────
+function loadH(){ try{return JSON.parse(localStorage.getItem('vh_hist')||'[]');}catch(e){return[];} }
+function saveH(h){ localStorage.setItem('vh_hist',JSON.stringify(h.slice(0,500))); }
+function addH(item){ const h=loadH(); h.unshift(item); saveH(h); updateHistCount(); }
+function updateHistCount(){ const h=loadH().filter(x=>!x.anulado); document.getElementById('hist-count-hdr').textContent=h.length>0?`(${h.length})`:''; }
+function clearHistory(){ if(!confirm('¿Limpiar todo el historial?')) return; localStorage.removeItem('vh_hist'); updateHistCount(); renderHistory(); }
+
+// ── Views ─────────────────────────────────────────────────────────────────────
+function showView(v){ document.querySelectorAll('.view').forEach(el=>el.classList.remove('active')); document.getElementById('view-'+v).classList.add('active'); document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active')); document.getElementById('tab-btn-'+v).classList.add('active'); if(v==='historial') renderHistory(); }
+
+// ── Language tabs ─────────────────────────────────────────────────────────────
+function showLang(lang){
+  document.getElementById('resp-guest-es').style.display = lang==='es'?'block':'none';
+  document.getElementById('resp-guest-en').style.display = lang==='en'?'block':'none';
+  document.querySelectorAll('.lang-tab').forEach(t=>t.classList.remove('active'));
+  event.target.classList.add('active');
+  // Update copy button to copy correct language
+  document.querySelector('[onclick="cp(\'resp-guest\',this)"]').setAttribute('onclick', `cp('resp-guest-${lang}',this)`);
+}
+
+// ── Directorio actualizado v2.0 ───────────────────────────────────────────────
+const G={
+  'Viajero Bogotá':{n:'Monica Avendaño',e:'gerentebogota@viajerohostels.com',r:'jeferecepcionbog@viajerohostels.com',rec:'bogota@viajerohostels.com'},
+  'Viajero Cali':{n:'Ana Maria Rintha',e:'gerentecali@viajerohostels.com',r:'jeferecepcioncali@viajerohostels.com',rec:'cali@viajerohostels.com'},
+  'Viajero Cartagena':{n:'Pablo Cifuentes',e:'gerentecartagena@viajerohostels.com',r:'jeferecepcionctg@viajerohostels.com',rec:'cartagena@viajerohostels.com'},
+  'Viajero Getsemaní Cartagena':{n:'Pablo Cifuentes',e:'gerentecartagena@viajerohostels.com',r:'jeferecepcionctg.gts@viajerohostels.com',rec:'cartagena.getsemani@viajerohostels.com'},
+  'Viajero Guatapé':{n:'Jonathan Ramirez',e:'gerenteguatape@viajerohostels.com',r:'jeferecepciongtp@viajerohostels.com',rec:'guatape@viajerohostels.com'},
+  'Viajero Medellín':{n:'William Garcia',e:'gerentemedellin@viajerohostels.com',r:'jeferecepcionmed@viajerohostels.com',rec:'medellin@viajerohostels.com'},
+  'Viajero Salento':{n:'Juliana Guerrero Garzón',e:'gerentesalento@viajerohostels.com',r:'jeferecepcionsal@viajerohostels.com',rec:'salento@viajerohostels.com'},
+  'Viajero San Andrés':{n:'Juliet Jones',e:'gerentesai@viajerohostels.com',r:'jeferecepcionsai@viajerohostels.com',rec:'sanandres@viajerohostels.com'},
+  'Viajero Santa Marta':{n:'Katherinne Abello',e:'gerentesantamarta@viajerohostels.com',r:'jeferecepcionsmr@viajerohostels.com',rec:'santamarta@viajerohostels.com'},
+  'Viajero Tayrona':{n:'Jennifer Urbaneja',e:'gerentetayrona@viajerohostels.com',r:'jeferecepciontay@viajerohostels.com',rec:'tayrona@viajerohostels.com'},
+  'Viajero Bacalar':{n:'Juan Ignacio Muñoz',e:'gerentebacalar@viajerohostels.com',r:'',rec:'bacalar@viajerohostels.com'},
+  'Viajero Ciudad de México':{n:'Omar Soto',e:'gerentecdmx@viajerohostels.com',r:'jeferecepcioncdmx@viajerohostels.com',rec:'cdmxcentro@viajerohostels.com'},
+  'Viajero Oaxaca':{n:'Juan Villegas',e:'gerenteoaxaca@viajerohostels.com',r:'jeferecepcionoax@viajerohostels.com',rec:'oaxaca@viajerohostels.com'},
+  'Viajero Puerto Escondido':{n:'Patricia Romero',e:'gerentepuertoescondido@viajerohostels.com',r:'jeferecepcionpxm@viajerohostels.com',rec:'puertoescondido@viajerohostels.com'},
+  'Viajero Sayulita':{n:'Nicolas Pagano',e:'gerenciasayulita@viajerohostels.com',r:'jeferecepcionsayu@viajerohostels.com',rec:'sayulita@viajerohostels.com'},
+  'Viajero La Fortuna':{n:'Jacqueline De Paula',e:'gerentelafortuna@viajerohostels.com',r:'',rec:'lafortuna@viajerohostels.com'},
+  'Viajero San José':{n:'Marlon Prendas',e:'gerentesanjose@viajerohostels.com',r:'jeferecepcionsjo@viajerohostels.com',rec:'sanjose@viajerohostels.com'},
+  'Viajero Casco Viejo Panamá':{n:'David Cordoba',e:'gerentecascoviejo@viajerohostels.com',r:'jeferecepcionpty@viajerohostels.com',rec:'cascoviejo@viajerohostels.com'},
+  'Viajero Miami':{n:'Domingo Llerandi',e:'dllerandi@viajerohostels.com',r:'frontdeskmia@viajerohostels.com',rec:'miami@viajerohostels.com'},
+  'Viajero Arequipa':{n:'Isabel Pino',e:'gerentearequipa@viajerohostels.com',r:'jeferecepcionaqp@viajerohostels.com',rec:'arequipa@viajerohostels.com'},
+  'Viajero Cusco':{n:'Oscar Espinoza',e:'gerentecusco@viajerohostels.com',r:'jeferecepcioncus@viajerohostels.com',rec:'recepcioncus@viajerohostels.com'},
+  'Viajero Huacachina':{n:'Jorge Mellet',e:'gerentehuacachina@viajerohostels.com',r:'jeferecepcionhua@viajerohostels.com',rec:'huacachina@viajerohostels.com'},
+  'Viajero Lima':{n:'Fabricio Carrion',e:'gerentebarranco@viajerohostels.com',r:'jeferecepcionbar@viajerohostels.com',rec:'barranco@viajerohostels.com'},
+  'Viajero Paracas':{n:'Oscar Zeballos',e:'gerenteparacas@viajerohostels.com',r:'jeferecepcionpar@viajerohostels.com',rec:'paracas@viajerohostels.com'},
+  'Viajero Quito':{n:'Gerente Quito',e:'gerentequito@viajerohostels.com',r:'',rec:'quito@viajerohostels.com'},
+  'Viajero Buenos Aires':{n:'Vacante — Jefa de Recepción BA',e:'gerentebas@viajerohostels.com',r:'jeferecepcionbas@viajerohostels.com',rec:'buenosaires@viajerohostels.com'},
+  'Viajero Montevideo':{n:'Michell Cortes',e:'gerentemontevideo@viajerohostels.com',r:'jeferecepcionmvd@viajerohostels.com',rec:'montevideo@viajerohostels.com'},
+  'Viajero Colonia Uruguay':{n:'Nataly Perdomo',e:'natalyp@viajerohostels.com',r:'',rec:'colonia@viajerohostels.com'},
+  'Viajero Colonia Posada B&B':{n:'Nataly Perdomo',e:'natalyp@viajerohostels.com',r:'',rec:'coloniabb@viajerohostels.com'},
+  // Aliases for AI detection variations
+  'Viajero Panamá – Casco Viejo':{n:'David Cordoba',e:'gerentecascoviejo@viajerohostels.com',r:'jeferecepcionpty@viajerohostels.com',rec:'cascoviejo@viajerohostels.com'},
+  'Viajero Panamá':{n:'David Cordoba',e:'gerentecascoviejo@viajerohostels.com',r:'jeferecepcionpty@viajerohostels.com',rec:'cascoviejo@viajerohostels.com'},
+  'Viajero Panama':{n:'David Cordoba',e:'gerentecascoviejo@viajerohostels.com',r:'jeferecepcionpty@viajerohostels.com',rec:'cascoviejo@viajerohostels.com'},
+};
+
+const RM={'Viajero Bogotá':'Colombia','Viajero Cali':'Colombia','Viajero Cartagena':'Colombia','Viajero Getsemaní Cartagena':'Colombia','Viajero Guatapé':'Colombia','Viajero Medellín':'Colombia','Viajero Salento':'Colombia','Viajero San Andrés':'Colombia','Viajero Santa Marta':'Colombia','Viajero Tayrona':'Colombia','Viajero Bacalar':'México & Centro América','Viajero Ciudad de México':'México & Centro América','Viajero Oaxaca':'México & Centro América','Viajero Puerto Escondido':'México & Centro América','Viajero Sayulita':'México & Centro América','Viajero La Fortuna':'México & Centro América','Viajero San José':'México & Centro América','Viajero Casco Viejo Panamá':'México & Centro América','Viajero Panamá':'México & Centro América','Viajero Miami':'Miami','Viajero Arequipa':'Perú, Ecuador & Cono Sur','Viajero Cusco':'Perú, Ecuador & Cono Sur','Viajero Huacachina':'Perú, Ecuador & Cono Sur','Viajero Lima':'Perú, Ecuador & Cono Sur','Viajero Paracas':'Perú, Ecuador & Cono Sur','Viajero Quito':'Perú, Ecuador & Cono Sur','Viajero Buenos Aires':'Perú, Ecuador & Cono Sur','Viajero Colonia Posada B&B':'Perú, Ecuador & Cono Sur','Viajero Colonia Uruguay':'Perú, Ecuador & Cono Sur','Viajero Montevideo':'Perú, Ecuador & Cono Sur','Viajero Panamá – Casco Viejo':'México & Centro América','Viajero Panamá':'México & Centro América','Viajero Panama':'México & Centro América'};
+
+// Gerentes Regionales por región
+const REGIONAL = {
+  'Colombia': {n:'Vladimir Huaman (Gerente Regional Colombia)',e:'vhuaman@viajerohostels.com'},
+  'México & Centro América': {n:'David Ramirez (Gerente Regional México & CA)',e:'dramirez@viajerohostels.com'},
+  'Perú, Ecuador & Cono Sur': {n:'Mara Goncalves (Gerente Regional Perú, Ecuador & Cono Sur)',e:'mgoncalves@viajerohostels.com'},
+  'Miami': {n:'Domingo Llerandi (Gerente Regional Miami)',e:'dllerandi@viajerohostels.com'},
+};
+const BRAND_PERF = {n:'Cristina Sabaduche (Brand Performance Manager)',e:'csabaduche@viajerohostels.com'};
+
+function buildEsc(d){
+  const t=d.tipo_ticket||'', cat=d.categoria||'';
+  const region = RM[d.propiedad]||'';
+
+  // Fuzzy property lookup
+  let g = G[d.propiedad];
+  if(!g && d.propiedad){
+    const pl = d.propiedad.toLowerCase().replace(/[–-]/g,' ').trim();
+    for(const key of Object.keys(G)){
+      const kl=key.toLowerCase().replace(/[–-]/g,' ');
+      if(kl.includes(pl)||pl.includes(kl)){g=G[key];break;}
+    }
+    if(!g){
+      const words=pl.split(' ').filter(w=>w.length>=4&&!['viajero','hostel','hostels','hotel'].includes(w));
+      for(const word of words){
+        for(const key of Object.keys(G)){
+          const kl=key.toLowerCase();
+          if(kl.includes(word)||word.includes(kl.replace('viajero ',''))){g=G[key];break;}
+        }
+        if(g) break;
+      }
+    }
+  }
+
+  // Fix region if found via fuzzy
+  const reg_final = region || (g ? Object.keys(RM).find(k=>G[k]===g) && RM[Object.keys(RM).find(k=>G[k]===g)] : '') || '';
+
+  const chip=(e)=>`<a class="email-chip" href="mailto:${e}">${e}</a>`;
+  let l=[];
+
+  // ── PETICIÓN ──────────────────────────────────────────────────────────────
+  if(t==='Petición'){
+
+    if(cat==='Loyalty Program'){
+      l.push('<strong>Loyalty Program — Viajero GO</strong>');
+      l.push('Soporte AKIN: '+chip('hello@akintravel.com'));
+      l.push('<em>SOLO hello@akintravel.com — NO Santiago Jaramillo, NO Marcia</em>');
+
+    } else if(cat==='Grupos / Ventas corporativas'){
+      l.push('<strong>Grupos > 12 personas → Sales</strong>');
+      l.push(chip('sales@viajerohostels.com'));
+      if(g&&g.rec) l.push('CC recepción propiedad: '+chip(g.rec));
+
+    } else if(cat==='Influencers'){
+      l.push('<strong>Gerente propiedad + Marketing</strong>');
+      if(g) l.push('Gerente: '+chip(g.e));
+      l.push(chip('marketing@viajerohostels.com'));
+
+    } else if(cat==='Alianzas comerciales'){
+      l.push('<strong>Marketing directamente — Alianzas comerciales</strong>');
+      l.push(chip('marketing@viajerohostels.com'));
+
+    } else if(cat==='Hojas de vida / Voluntariado'||cat==='Hojas de vida'||cat==='Voluntariado'){
+      l.push('<strong>Jefe de Recepción de la propiedad</strong>');
+      if(g){if(g.r) l.push(chip(g.r)); if(g.rec) l.push('CC recepción: '+chip(g.rec));}
+      l.push('<em>Cerrar directo en Excel — no es PQR, no requiere seguimiento</em>');
+
+    } else if(cat==='Entretenimiento / Eventos'){
+      l.push('<strong>Jefe de propiedad</strong>');
+      if(g&&g.r) l.push(chip(g.r));
+      l.push('<em>Cerrar directo en Excel sin caso de seguimiento</em>');
+
+    } else if(cat==='Derechos de petición'||cat==='Derechos de peticion'){
+      l.push('<strong>Derecho de Petición — Escalamiento completo</strong>');
+      if(g){
+        l.push('Jefe Recepción: '+chip(g.r));
+        l.push('Bandeja recepción: '+chip(g.rec));
+        l.push('Gerente propiedad: '+chip(g.e));
+      }
+      const regDP = REGIONAL[reg_final]||null;
+      if(regDP) l.push('Gerente Regional: '+chip(regDP.e));
+      l.push('Brand Performance: '+chip(BRAND_PERF.e));
+      l.push('CC SAC: '+chip('servicioalcliente@viajerohostels.com'));
+
+    } else if(cat==='Reembolsos'){
+      l.push('<strong>Recepción + Jefe de Recepción + Gerente</strong>');
+      if(g){
+        if(g.rec) l.push('Bandeja recepción: '+chip(g.rec));
+        if(g.r) l.push('Jefe Recepción: '+chip(g.r));
+        l.push('Gerente: '+chip(g.e));
+      }
+      l.push('CC SAC: '+chip('servicioalcliente@viajerohostels.com'));
+
+    } else if(cat==='Facturación / Pagos'){
+      l.push('<strong>Recepción + Jefe de Recepción + Gerente</strong>');
+      if(g){
+        if(g.rec) l.push('Bandeja recepción: '+chip(g.rec));
+        if(g.r) l.push('Jefe Recepción: '+chip(g.r));
+        l.push('Gerente: '+chip(g.e));
+      }
+      l.push('CC SAC: '+chip('servicioalcliente@viajerohostels.com'));
+
+    } else {
+      // Todas las demás peticiones: info, reservas, cancelaciones, consultas, etc.
+      // SOLO recepción + jefe, SIN gerente, SIN Brand Performance
+      l.push('<strong>Recepción + Jefe de Recepción</strong> — sin copiar al Gerente');
+      if(g){
+        if(g.rec) l.push('Bandeja recepción: '+chip(g.rec));
+        if(g.r) l.push('Jefe Recepción: '+chip(g.r));
+      }
+      l.push('CC SAC: '+chip('servicioalcliente@viajerohostels.com'));
+      l.push('<em>La propiedad responde al huésped copiando a SAC para cerrar el ticket</em>');
+    }
+
+  // ── QUEJA ─────────────────────────────────────────────────────────────────
+  } else if(t==='Queja'){
+
+    if(d.nivel==='Nivel 3 — Crítico'||d.prioridad==='Crítica'){
+      l.push('<strong>⚠️ QUEJA GRAVE N3 — Escalamiento completo</strong>');
+      if(g){
+        l.push('Gerente propiedad: '+chip(g.e));
+        if(g.rec) l.push('Bandeja recepción: '+chip(g.rec));
+        if(g.r) l.push('Jefe Recepción: '+chip(g.r));
+      }
+      const regQ = REGIONAL[reg_final]||null;
+      if(regQ) l.push('Gerente Regional — '+regQ.n+': '+chip(regQ.e));
+      l.push('Brand Performance: '+chip(BRAND_PERF.e));
+      l.push('CC SAC (solicitar descargo): '+chip('servicioalcliente@viajerohostels.com'));
+      l.push('<em>⚖️ Jurídica solo si hay demanda/denuncia: '+chip('dpena@viajerohostels.com')+'</em>');
+
+    } else {
+      // Queja normal N1/N2
+      l.push('<strong>Gerente propiedad + Jefe de Recepción + Brand Performance</strong>');
+      if(g){
+        l.push('Gerente: '+chip(g.e));
+        if(g.rec) l.push('Bandeja recepción: '+chip(g.rec));
+        if(g.r) l.push('Jefe Recepción: '+chip(g.r));
+      }
+      l.push('Brand Performance: '+chip(BRAND_PERF.e));
+      l.push('CC SAC (solicitar descargo): '+chip('servicioalcliente@viajerohostels.com'));
+    }
+
+  // ── RECLAMO ───────────────────────────────────────────────────────────────
+  } else if(t==='Reclamo'){
+    const regR = REGIONAL[reg_final]||null;
+    l.push('<strong>Gerente propiedad + Gerente Regional + Brand Performance</strong>');
+    if(g){
+      l.push('Gerente propiedad: '+chip(g.e));
+      if(g.rec) l.push('Bandeja recepción: '+chip(g.rec));
+      if(g.r) l.push('Jefe Recepción: '+chip(g.r));
+    }
+    if(regR) l.push('Gerente Regional — '+regR.n+': '+chip(regR.e));
+    else l.push('Gerente Regional: confirmar según propiedad (vhuaman@ / dramirez@ / mgoncalves@ / dllerandi@)');
+    l.push('Brand Performance: '+chip(BRAND_PERF.e));
+    l.push('CC SAC (seguimiento SIC): '+chip('servicioalcliente@viajerohostels.com'));
+    if(d.prioridad==='Crítica'||d.nivel==='Nivel 3 — Crítico')
+      l.push('<em>⚖️ Jurídica: '+chip('dpena@viajerohostels.com')+'</em>');
+    l.push('<em>Flujo: SAC solicita descargo → propiedad investiga → propiedad responde → SAC envía al huésped</em>');
+  }
+
+  if(!l.length) l.push('Recepción + Jefe de Recepción — '+chip('servicioalcliente@viajerohostels.com'));
+  return l.join('<br>');
+}
+
+// Excel columns — QR incluye columnas SIC
+const CQR=['ID Ticket','Fecha Recepción','Propiedad','Región','Tipo de Ticket','Categoría','Canal','Prioridad','Nivel','Estado','SLA Máx (días)','Días Abierto','🚨 Estado SLA','Responsable','Tipo (Op/Marca)','Nombre Completo Huésped / Correo','Código Reserva','Compensación','Valor Comp. (USD)','Fecha Cierre','Notas / Acciones','Correo de Solución','📅 Fecha Resp. Operación','⏱ Días p/ Resp. Operación','⚡ SLA Op. (≤5 días)','📅 Fecha Resp. al Huésped','⏱ Días p/ Resp. Huésped','⚡ SLA Huésped (≤15 días)','Correo Electrónico Quejoso','Transcripción Queja (SIC 11b)','Respuesta de Cierre (SIC 11d)','Fecha Resp. (SIC 11e)'];
+const CP=['ID Ticket','Fecha Recepción','Propiedad','Región','Tipo de Ticket','Categoría','Canal','Prioridad','Nivel','Estado','Días Abierto','Responsable','Tipo (Op/Marca)','Nombre Huésped','Código Reserva','Fecha Cierre','Notas / Acciones'];
+const SIC_COLS=['Correo Electrónico Quejoso','Transcripción Queja (SIC 11b)','Respuesta de Cierre (SIC 11d)','Fecha de Respuesta (SIC 11e)','⚡ SLA Operación (≤5d)','⚡ SLA Huésped (≤15d)','Días Resp. Operación','Días Resp. Huésped'];
+
+const SYS=`Eres el asistente de clasificación de PQRs de Viajero Hostels. Analiza el caso y responde ÚNICAMENTE con JSON válido, sin texto adicional ni backticks.
+
+IDENTIDAD DE MARCA VIAJERO:
+- Arquetipo: El Rebelde. Pluralidad como bandera. Genera conmocion positiva.
+- Tono: Cinico/esperanzador. Cinico=atrae atencion sin ser condescendiente. Esperanzador=equilibra el mensaje. NUNCA corporativo.
+- Saludo: Hola [Nombre]! o Hola Viajero! NUNCA Estimado cliente.
+- Lenguaje: Latino, coloquial. Spanglish moderado. Honesto siempre. NO perder la calma. NO sarcasmo. NO palabrotas. NO condescendencia.
+- NUNCA incluir firma. El equipo agrega su propia firma al enviar.
+- Saludo: "¡Hola Viajero!" o "¡Hola [Nombre]!" — nunca "Estimado cliente".
+- Lenguaje: Español neutro latinoamericano. Spanglish moderado si el huésped lo inicia.
+- Cierre tarifas/disponibilidad: incluir "También puedes visitar www.viajerohostels.com para ver disponibilidad y tarifas."
+- Frase a propiedad: "Agradecemos nos mantengan copiados para dar seguimiento y realizar el cierre correspondiente del caso."
+
+IDIOMA: Si el correo está en inglés, generar respuesta_huesped_es (español) Y respuesta_huesped_en (inglés). Si está en español, respuesta_huesped_en puede ir vacío.
+
+MATRIZ SEMAFORO DE SERVICIO AL CLIENTE (usar para clasificar nivel y prioridad):
+NIVEL 1 / VERDE (Baja): Front Desk resuelve sin escalar. Ruido leve, basura visible, luz danada, info incompleta, F&B producto no disponible, demora corta, preferencia no cumplida, objeto olvidado.
+NIVEL 2 / AMARILLO (Media): Supervisor/Jefe area. WiFi inestable, bano sucio ocasional, atencion poco amable, error en cobro, demora check-in, fallas menores, limpieza inconsistente, derecho de peticion.
+NIVEL 3 / NARANJA (Alta): Gerente hostal DEBE escalar. AC danado, habitacion sin limpiar, reserva grave, ropa de cama sucia, atencion reiterada mala, sospecha robo, queja formal, reembolso, incumplimiento contractual, banos fuera de servicio.
+NIVEL 3-CRITICO / ROJO (Critica): Direccion+Operaciones+Marca. ESCALAMIENTO INMEDIATO. Emergencia medica, agresion fisica, robo en habitacion, acoso sexual, incendio, plaga, overbooking, discriminacion, denuncia legal, intervencion autoridad, intoxicacion alimentaria, caso viral.
+
+LOYALTY PROGRAM — VIAJERO GO (plataforma AKIN):
+- Niveles: Tourist(15%) → Backpacker(early/toalla) → Explorer(20%+upgrade misma cat) → Nomad(upgrade superior) → Viajero(25%+desayuno mín3noches+merch max$25)
+- REGLA CRÍTICA CORREO: reserva DEBE hacerse con el mismo correo del programa. Correo diferente = no aplica nada.
+- Solo reservas directas. OTAs NO aplican para descuentos.
+- Estancias pasadas OTA del periodo vigente: escalar a hello@akintravel.com
+- Referidos: 100 puntos AKIN para ambos, post checkout, sin autorreferidos.
+- El bot NUNCA confirma upgrades/early/late — siempre "sujeto a disponibilidad, validar en recepción".
+
+ESCALAMIENTO INMEDIATO (sin respuesta automática):
+- Legal/demanda/denuncia/SIC/abogado → Jurídica dpena@viajerohostels.com + Gerente Regional + Brand Performance
+- Salud/emergencia médica → Gerente propiedad + Gerente Regional (inmediato)
+- Seguridad/robo/agresión/violencia → Gerente + Regional + Jurídica
+- Discriminación/racismo → Brand Performance + Regional + Jurídica
+- Menores de edad → Gerente + Jurídica
+- Medios/prensa → Brand Performance + Marketing
+- Crisis reputacional → Brand Performance + Regional + Marketing
+
+ROUTING:
+- Info/cotizaciones/reservas individuales: Recepcion + Jefe Recepcion (SIN gerente) + CC servicioalcliente@viajerohostels.com
+- Cancelaciones: Recepcion + Jefe Recepcion. SIN gerente. No requieren aprobacion.
+- Grupos >12 personas: sales@viajerohostels.com + CC recepcion propiedad
+- Grupos menor o igual 12: Recepcion + Jefe Recepcion
+- Quejas: Gerente propiedad + Jefe Recepcion + Bandeja Recepcion + csabaduche@viajerohostels.com + CC SAC. Flujo: SAC solicita descargo a la propiedad → propiedad investiga y responde → SAC envía respuesta al huésped. NO pedir acciones disciplinarias.
+- Derechos de peticion: Jefe Recepcion + Gerente + Gerente Regional + csabaduche@viajerohostels.com CC
+- Quejas graves N3: + Gerente Regional + dpena solo si hay demanda/denuncia legal
+- Reclamos: Gerente propiedad + Jefe Recepcion + Bandeja Recepcion + Gerente Regional (Colombia=vhuaman@viajerohostels.com, México&CA=dramirez@viajerohostels.com, Perú&ConoSur=mgoncalves@viajerohostels.com, Miami=dllerandi@viajerohostels.com) + Cristina Sabaduche (csabaduche@viajerohostels.com) + CC SAC seguimiento SIC
+- Reembolsos: Recepcion + Jefe + Gerente (requieren aprobacion por temas de ingresos)
+- Loyalty: hello@akintravel.com UNICAMENTE (NO Santiago Jaramillo, NO Marcia)
+- Influencers: Gerente + marketing@viajerohostels.com
+- Hojas de vida / Voluntariado: Jefe Recepcion de la propiedad + CC recepcion. Cerrar directo sin seguimiento.
+- Objetos perdidos: Recepcion + Jefe Recepcion + CC SAC
+- Entretenimiento (DJs, eventos): Jefe propiedad. Cerrar directo en Excel sin caso de seguimiento.
+
+{
+  // REGLA CRITICA: Frustración con chatbot = SIEMPRE Petición. NUNCA Queja/Reclamo.
+  "tipo_ticket": "Petición|Queja|Reclamo",
+// REGLA CRITICA: Frustración con chatbot por no ser humano = SIEMPRE Petición. NUNCA Queja/Reclamo.
+  "categoria": "Limpieza|Mantenimiento|Ruido|Seguridad|Atención al cliente / Staff|Sobreventa / Overbooking|Check-in / Check-out|Servicios básicos|Expectativas de marca|Discriminación|Legal|Objetos perdidos|Alimentos & Bebidas|Infraestructura / Habitación|Reembolso|Incumplimiento contractual|Reservas|Cambio de reserva|Cancelaciones|Consultas generales|Loyalty Program|Grupos / Ventas corporativas|Información de propiedad|Facturación / Pagos|Hojas de vida / Voluntariado|Entretenimiento / Eventos|Alianzas comerciales|Influencers|Derechos de petición|Reembolsos|Otro",
+  "canal": "Email|OTA - Booking.com|OTA - Hostelworld|OTA - Airbnb|Recepción Propiedad|Redes Sociales|Formulario Web|Chatbot|Libro de Reclamaciones|WhatsApp|Teléfono",
+  "prioridad": "Baja|Media|Alta|Crítica",
+  "nivel": "Nivel 1 — Simple|Nivel 2 — Operativo|Nivel 3 — Crítico",
+  "estado": "Abierto",
+  "tipo_op_marca": "Operativa|De Marca",
+  "propiedad": "nombre exacto de la propiedad Viajero mencionada. NORMALIZAR SIEMPRE así: si dice Huacachina → Viajero Huacachina. Si dice Paracas → Viajero Paracas. Si dice Lima o Barranco → Viajero Lima. Si dice Panamá o Casco Viejo → Viajero Casco Viejo Panamá. Si dice Medellín → Viajero Medellín. Usar SOLO nombres del directorio oficial. Si no se menciona ninguna propiedad, dejar vacío.",
+  "nombre_huesped": "nombre completo si aparece, si no vacío",
+  "correo_huesped": "correo electrónico del huésped si aparece, si no vacío",
+  "codigo_reserva": "código si aparece, si no vacío",
+  "compensacion": "Sin compensación|Descuento|Upgrade habitación|Noche gratuita|Reembolso parcial|Reembolso total|Actividad gratuita|Cortesía F&B|Voucher",
+  "responsable": "Brand Support|Brand Performance|Gerente Propiedad|Gerente Regional|Jefe de Recepción|Recepción del Hotel|Mercadeo|Operaciones|Legal|Contabilidad",
+  "notas": "resumen en máximo 12 palabras",
+  "asunto_correo": "Asunto sugerido para el correo de respuesta al huésped. Formato: [Tipo] - [Propiedad] - [Referencia breve]. Ej: Respuesta a tu consulta - Viajero Oaxaca | Re: Tu estadía - Viajero Medellín",
+  "idioma_original": "es|en|otro",
+  "traduccion_al_español": "USO INTERNO DEL EQUIPO: Siempre que el correo tenga contenido en inglés, portugués u otro idioma NO español, proporcionar traducción completa y fiel al español del correo ORIGINAL del huésped. Esto es SOLO para que el equipo hispanohablante entienda qué dijo el cliente. NO es la respuesta al huésped. Si el correo ya está en español: dejar vacío.",
+  "respuesta_huesped_es": "Respuesta completa en español. Tono cálido y latino Viajero. Si es PETICIÓN: 1)Hola [Nombre]! 2)Confirmación recepción 3)Equipo contactará a la brevedad 4)Contacto alternativo si aplica. SIN firma. Si es QUEJA: igual pero añadir disculpa sincera y que se escaló al equipo correspondiente. Si es RECLAMO: generar respuesta TENTATIVA de acuse de recibo — IMPORTANTE indicar al inicio [RESPUESTA TENTATIVA — REQUIERE REVISIÓN Y APROBACIÓN ANTES DE ENVIAR]. Estructura reclamo: disculpa genuina, confirmación recepción del reclamo formal, indicar que se está investigando y que responderán a la brevedad con una solución. NUNCA prometer montos, reembolsos ni soluciones específicas sin aprobación. NUNCA incluir tiempos específicos. SIN firma.",
+  "respuesta_huesped_en": "Si el correo original está en inglés: respuesta completa en inglés con mismo tono cálido Viajero. Si es RECLAMO: generar respuesta TENTATIVA — indicar al inicio [TENTATIVE RESPONSE — REQUIRES REVIEW BEFORE SENDING]. NUNCA prometer montos o soluciones específicas. NUNCA tiempos específicos — solo shortly o as soon as possible. NO firma ni Viajero Team. Si el correo está en español: dejar vacío.",
+  "respuesta_propiedad": "Email interno en español. Tono profesional y respetuoso — somos equipo, NO es un mandato ni una orden. PARA QUEJAS Y RECLAMOS: solicitar descargo cordialmente explicando que necesitamos su versión de los hechos para poder dar respuesta al huésped. La propiedad investiga y nos envía su respuesta para proceder. NUNCA mencionar acciones disciplinarias, sanciones, despidos ni decisiones internas — eso corresponde a la propiedad después de investigar. NUNCA poner Acciones requeridas ni lenguaje de mandato. PARA PETICIONES: informar sobre la solicitud y pedir que contacten al huésped. Incluir siempre: nombre huésped, correo huésped, resumen del caso. Finalizar con: Agradecemos nos mantengan copiados para dar seguimiento y realizar el cierre correspondiente del caso.",
+  "transcripcion_queja": "Si es Queja o Reclamo: copiar aquí el texto completo del correo/caso recibido tal como llegó, para registro SIC. Si es Petición: vacío."
+}`;
+
+async function classify(){
+  const key=getApiKey();
+  if(!key){document.getElementById('api-modal').style.display='flex';return;}
+  const text=document.getElementById('input').value.trim();
+  if(!text){setStatus('Pega un caso primero.');return;}
+  const btn=document.getElementById('btn-clasificar');
+  btn.disabled=true; document.getElementById('results').style.display='none'; document.getElementById('next-banner').style.display='none';
+  setStatus('<div class="spinner"></div>Analizando caso...');
+  let data, attempts=0;
+  while(attempts<3){
+    attempts++;
+    if(attempts>1){setStatus(`<div class="spinner"></div>Reintentando (${attempts}/3)...`); await new Promise(r=>setTimeout(r,3000));}
+    try{
+      const res=await fetch('https://api.anthropic.com/v1/messages',{
+        method:'POST',
+        headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+        body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:3000,system:SYS,messages:[{role:'user',content:text}]})
+      });
+      data=await res.json();
+      if(data.error&&data.error.type==='overloaded_error'&&attempts<3) continue;
+      if(data.error){
+        if(data.error.type==='authentication_error'){document.getElementById('api-error').style.display='block';document.getElementById('api-modal').style.display='flex';}
+        throw new Error(data.error.message);
+      }
+      break;
+    }catch(e){if(attempts>=3){setStatus('Error: '+e.message);btn.disabled=false;return;}}
+  }
+  try{
+    const raw=data.content?.map(b=>b.text||'').join('').replace(/```json|```/g,'').trim();
+    render(JSON.parse(raw)); setStatus('');
+  }catch(e){setStatus('Error al procesar respuesta: '+e.message);}
+  finally{btn.disabled=false;}
+}
+
+function pc(v){
+  if(!v) return 'p-gray';
+  const s=v.toLowerCase();
+  if(s.includes('reclamo')||s.includes('crítica')||s.includes('crítico')) return 'p-red';
+  if(s.includes('queja')||s.includes('alta')||s.includes('operativo')) return 'p-amber';
+  if(s.includes('baja')||s.includes('cerrado')) return 'p-green';
+  if(s.includes('petición')||s.includes('simple')) return 'p-teal';
+  return 'p-orange';
+}
+
+function today(){ return new Date().toLocaleDateString('es-CO',{day:'2-digit',month:'2-digit',year:'numeric'}); }
+
+function render(d){
+  const tid=consumeTID(),fecha=today(),region=RM[d.propiedad]||'',isQR=d.tipo_ticket==='Queja'||d.tipo_ticket==='Reclamo',g=G[d.propiedad];
+  const isEnglish = d.idioma_original==='en';
+
+  document.getElementById('badges').innerHTML=`
+    <div class="badge-card"><div class="badge-lbl">Ticket ID</div><div class="badge-val" style="font-family:'DM Mono',monospace;font-size:11px;color:var(--orange)">${tid}</div></div>
+    <div class="badge-card"><div class="badge-lbl">Tipo</div><div class="badge-val"><span class="pill ${pc(d.tipo_ticket)}">${d.tipo_ticket||'—'}</span></div></div>
+    <div class="badge-card"><div class="badge-lbl">Categoría</div><div class="badge-val" style="font-size:11px;">${d.categoria||'—'}</div></div>
+    <div class="badge-card"><div class="badge-lbl">Prioridad</div><div class="badge-val"><span class="pill ${pc(d.prioridad)}">${d.prioridad||'—'}</span></div></div>
+    <div class="badge-card"><div class="badge-lbl">Nivel</div><div class="badge-val"><span class="pill ${pc(d.nivel)}">${(d.nivel||'—').replace('Nivel 1 — Simple','N1').replace('Nivel 2 — Operativo','N2').replace('Nivel 3 — Crítico','N3')}</span></div></div>
+    <div class="badge-card"><div class="badge-lbl">Propiedad</div><div class="badge-val" style="font-size:11px;">${d.propiedad||'—'}</div></div>
+    <div class="badge-card"><div class="badge-lbl">Región</div><div class="badge-val" style="font-size:11px;">${region||'—'}</div></div>
+    <div class="badge-card"><div class="badge-lbl">Idioma</div><div class="badge-val"><span class="pill ${isEnglish?'p-teal':'p-orange'}">${isEnglish?'🇺🇸 EN':'🇪🇸 ES'}</span></div></div>
+  `;
+
+  // Show translation if available
+  // Show translation ONLY in pre box below textarea
+  const traduccion = d.traduccion_al_espanol || d.traduccion_al_español || '';
+  const preBox = document.getElementById('pre-traduccion-box');
+  if(traduccion.trim() !== ''){
+    preBox.style.display='block';
+    document.getElementById('pre-traduccion-text').textContent = traduccion;
+  } else {
+    preBox.style.display='none';
+  }
+  document.getElementById('escalamiento').innerHTML=buildEsc(d);
+  // Asunto
+  document.getElementById('asunto-text').textContent = d.asunto_correo||'';
+
+  // Respuesta huésped — bilingüe
+  const respEs = d.respuesta_huesped_es||'';
+  const respEn = d.respuesta_huesped_en||'';
+  document.getElementById('resp-guest-es').textContent=respEs;
+  // Add tentative warning badge for reclamos
+  const tenBadge = document.getElementById('tentative-badge');
+  if(d.tipo_ticket==='Reclamo' && tenBadge){
+    tenBadge.style.display='block';
+  } else if(tenBadge){
+    tenBadge.style.display='none';
+  }
+  document.getElementById('resp-guest-en').textContent=respEn;
+  document.getElementById('to-guest').textContent='Para: '+(d.nombre_huesped||'huésped')+(d.correo_huesped?' · '+d.correo_huesped:'');
+
+  // Show/hide English tab
+  const enTab = document.getElementById('en-tab');
+  if(isEnglish && respEn){
+    enTab.style.display='inline-block';
+  } else {
+    enTab.style.display='none';
+  }
+  // Reset to ES
+  document.getElementById('resp-guest-es').style.display='block';
+  document.getElementById('resp-guest-en').style.display='none';
+  document.querySelectorAll('.lang-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelector('.lang-tab').classList.add('active');
+
+  // Respuesta propiedad
+  document.getElementById('resp-prop').textContent=d.respuesta_propiedad||'';
+  // Fuzzy lookup for render too
+  let gRender = G[d.propiedad];
+  if(!gRender && d.propiedad){
+    const pl=d.propiedad.toLowerCase().replace(/[-–]/g,' ').trim();
+    for(const key of Object.keys(G)){
+      const kl=key.toLowerCase().replace(/[-–]/g,' ');
+      if(kl.includes(pl)||pl.includes(kl)){gRender=G[key];break;}
+    }
+    if(!gRender){
+      const words=pl.split(' ').filter(w=>w.length>=4&&w!=='viajero'&&w!=='hostel'&&w!=='hostels'&&w!=='hotel');
+      for(const word of words){
+        for(const key of Object.keys(G)){
+          const kl=key.toLowerCase();
+          if(kl.includes(word)||word.includes(kl.replace('viajero ',''))){gRender=G[key];break;}
+        }
+        if(gRender) break;
+      }
+    }
+  }
+  document.getElementById('to-prop').textContent='Para: '+(gRender?gRender.n+' · '+gRender.e:'gerente / recepción de la propiedad');
+
+  // Excel row
+  const sla=d.nivel==='Nivel 1 — Simple'?2:d.nivel==='Nivel 2 — Operativo'?5:d.nivel==='Nivel 3 — Crítico'?1:'';
+  let vals, cols;
+  if(isQR){
+    vals=[tid,fecha,d.propiedad||'',region,d.tipo_ticket||'',d.categoria||'',d.canal||'',d.prioridad||'',d.nivel||'','Abierto',sla,'','✅ En plazo',d.responsable||'',d.tipo_op_marca||'',d.nombre_huesped||'',d.codigo_reserva||'',d.compensacion||'','','',d.notas||'','','','','','','','',d.correo_huesped||'',d.transcripcion_queja||'','',''];
+    cols=CQR;
+    document.getElementById('sheet-badge').textContent='TICKET_QR';
+    document.getElementById('sheet-badge').className='sheet-badge';
+  } else {
+    vals=[tid,fecha,d.propiedad||'',region,d.tipo_ticket||'',d.categoria||'',d.canal||'',d.prioridad||'',d.nivel||'','Abierto','',d.responsable||'',d.tipo_op_marca||'',d.nombre_huesped||'',d.codigo_reserva||'','',d.notas||''];
+    cols=CP;
+    document.getElementById('sheet-badge').textContent='TICKET_PETICIONES';
+    document.getElementById('sheet-badge').className='sheet-badge p';
+  }
+  document.getElementById('excel-row').textContent=vals.join('\t');
+  document.getElementById('excel-headers').innerHTML=cols.map(c=>`<div class="excel-col${SIC_COLS.includes(c)?' sic':''}">${c}</div>`).join('');
+  document.getElementById('results').style.display='block';
+
+  // Save to history
+  const excelRow=vals.join('\t');
+  addH({tid,tipo:d.tipo_ticket,categoria:d.categoria,propiedad:d.propiedad,region,nivel:d.nivel,prioridad:d.prioridad,huesped:d.nombre_huesped,notas:d.notas,fecha,isQR,anulado:false,excelRow,cols});
+
+  document.getElementById('last-tid').textContent=tid;
+  document.getElementById('next-banner').style.display='flex';
+}
+
+function undoLast(){
+  const h=loadH(); if(!h.length){alert('No hay ticket para anular.');return;}
+  const last=h[0]; if(last.anulado){alert('El último ticket ya fue anulado.');return;}
+  if(!confirm(`¿Anular ${last.tid}?`)) return;
+  h[0].anulado=true; saveH(h); setNum(getNum()-1); updateHistCount();
+  document.getElementById('next-banner').style.display='none';
+  document.getElementById('results').style.display='none';
+  setStatus(`↩ ${last.tid} anulado. Próximo: ${peekTID()}.`);
+}
+function nextCase(){ document.getElementById('input').value=''; document.getElementById('results').style.display='none'; document.getElementById('next-banner').style.display='none'; document.getElementById('pre-traduccion-box').style.display='none'; setStatus(''); document.getElementById('input').focus(); }
+function clearInput(){ document.getElementById('input').value=''; document.getElementById('results').style.display='none'; document.getElementById('next-banner').style.display='none'; document.getElementById('pre-traduccion-box').style.display='none'; setStatus(''); }
+
+function renderHistory(){
+  const h=loadH(); const q=(document.getElementById('hist-search').value||'').toLowerCase();
+  const filtered=q?h.filter(x=>[x.tid,x.tipo,x.categoria,x.propiedad,x.huesped,x.notas,x.region].join(' ').toLowerCase().includes(q)):h;
+  const activos=h.filter(x=>!x.anulado); const qr=activos.filter(x=>x.isQR).length;
+  document.getElementById('st-total').textContent=activos.length;
+  document.getElementById('st-qr').textContent=qr;
+  document.getElementById('st-p').textContent=activos.length-qr;
+  document.getElementById('st-tid').textContent=activos.length?activos[0].tid:'—';
+  if(!filtered.length){document.getElementById('hist-list').innerHTML=`<div class="hist-empty">${q?'Sin resultados para "'+q+'"':'No hay casos registrados aún.'}</div>`;return;}
+  document.getElementById('hist-list').innerHTML=filtered.map((x,idx)=>{
+    const sheetName=x.isQR?'TICKET_QR':'TICKET_PETICIONES';
+    const cols=x.cols||(x.isQR?CQR:CP);
+    return `
+    <div class="hist-item ${x.anulado?'hist-anulado':''}" onclick="toggleHist('h${idx}')">
+      <div class="hist-tid">${x.tid}${x.anulado?' ✗':''}</div>
+      <div><div class="hist-main">${x.tipo||'—'} · ${x.categoria||'—'}${x.huesped?' · '+x.huesped:''}</div><div class="hist-sub">${x.propiedad||'Propiedad por confirmar'} · ${x.region||''} · ${x.notas||''}</div></div>
+      <div class="hist-date">${x.fecha} ▾</div>
+    </div>
+    <div id="h${idx}" style="display:none;background:#F7F7F6;border:1px solid #E0E0DF;border-top:none;border-radius:0 0 8px 8px;padding:12px 16px;margin-bottom:8px;">
+      <div style="font-size:10px;font-weight:600;color:#F04B24;margin-bottom:6px;text-transform:uppercase;">${sheetName}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;">${cols.map(c=>`<span style="font-size:9px;background:${SIC_COLS.includes(c)?'#FDECEA':'#E8E8E7'};color:${SIC_COLS.includes(c)?'#8B0000':'#585856'};padding:2px 6px;border-radius:3px;">${c}</span>`).join('')}</div>
+      <div id="row${idx}" style="font-family:'DM Mono',monospace;font-size:10px;color:#585856;background:white;border-radius:4px;padding:8px;overflow-x:auto;white-space:nowrap;margin-bottom:8px;">${x.excelRow||'Fila no disponible'}</div>
+      <button onclick="cpHist('row${idx}',this)" style="background:#F7F7F6;border:1px solid #E0E0DF;border-radius:5px;padding:4px 10px;font-size:10px;cursor:pointer;color:#585856;">Copiar fila</button>
+    </div>`;
+  }).join('');
+}
+
+function toggleHist(id){ const el=document.getElementById(id); if(el) el.style.display=el.style.display==='none'?'block':'none'; }
+function cpHist(id,btn){ const el=document.getElementById(id); if(!el||!el.textContent.trim()||el.textContent.includes('no disponible')){alert('Fila no disponible');return;} navigator.clipboard.writeText(el.textContent).then(()=>{const o=btn.textContent;btn.textContent='✓ OK';setTimeout(()=>btn.textContent=o,1800);}); }
+
+function cp(id,btn){
+  const el=document.getElementById(id);
+  if(!el){alert('Elemento no encontrado');return;}
+  navigator.clipboard.writeText(el.textContent).then(()=>{const o=btn.textContent;btn.textContent='✓ OK';btn.classList.add('ok');setTimeout(()=>{btn.textContent=o;btn.classList.remove('ok');},1800);});
+}
+function setStatus(h){ document.getElementById('status').innerHTML=h; }
+document.addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&e.key==='Enter') classify(); });
+</script>
+</body>
+</html>
